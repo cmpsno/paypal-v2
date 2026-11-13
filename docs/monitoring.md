@@ -8,7 +8,7 @@ Three pieces, all in `backend/monitoring.py` (stdlib only):
 1. **Log every prediction** — model version, timestamp, decision,
    score / probability, reason codes, amount. Logging never changes
    a score. Both models log, each under its own version
-   (`rules-1.0`, `ml-lr-1.0`), so their records never mix.
+   (`rules-1.0`, `ml-lr-2.0`), so their records never mix.
 2. **Outcomes arrive later.** Somebody confirms a transaction was
    fraud or legitimate — days or weeks later in real life — and
    records it. Until then, true precision/recall cannot be measured,

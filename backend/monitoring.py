@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 # Model versions, recorded on every prediction. Bump the rules version
 # in backend/risk/config.py when weights, thresholds, or rules change;
 # the offline model version lives with its exported weights.
-OFFLINE_MODEL_VERSION = "ml-lr-1.0"
+OFFLINE_MODEL_VERSION = "ml-lr-2.0"
 
 VALID_OUTCOMES = ("fraud", "legitimate")
 

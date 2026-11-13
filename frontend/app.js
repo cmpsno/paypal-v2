@@ -143,8 +143,8 @@ async function loadOfflineModel() {
       `Logistic regression, ${m.trained_on}. Out-of-fold PR-AUC ${a.pr_auc} ` +
       `(amount-only: ${m.evaluation.amount_only.pr_auc}), F1 ${a.f1}, ` +
       `precision ${a.precision}, recall ${a.recall}, threshold ${m.threshold}. ` +
-      `Amount rules catch all fraud but flag 27.5% of traffic; this model ` +
-      `catches 96 of 111 while flagging 0.21%.`;
+      `Amount rules catch all 98 fraud but flag 27.2% of traffic; this model ` +
+      `catches all 98 while flagging 0.17%.`;
   } catch {
     el.textContent = "Offline model unavailable.";
   }

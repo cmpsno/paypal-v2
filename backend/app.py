@@ -173,13 +173,18 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, SCORED)
         elif parsed.path == "/api/offline-model":
             # The evaluated offline model: what it is, what it scored,
-            # and the limits. Numbers come from the Step 1 evaluation
-            # (~/workspace/paypal-ml-baseline/evaluation.md) — they are
-            # reported here, not computed live.
+            # and the limits. Numbers come from the January-only refit
+            # (~/workspace/paypal-ml-baseline/metrics_january.json,
+            # train_january_only.py) — they are reported here, not
+            # computed live. The pooled Step 1 numbers (PR-AUC 0.74,
+            # threshold 0.99) are retired: the April batch poisoned
+            # that model's scaler.
             self._send_json(200, {
                 "model": "logistic_regression",
                 "trained_on": "Zenodo dataset (Fatah & Rashid, CC BY 4.0), "
-                              "57,394 rows, 111 fraud (0.193%)",
+                              "January 2026 rows only — 56,962 rows, "
+                              "98 fraud (0.172%). The file's 432-row April "
+                              "batch is excluded: different distribution.",
                 "features": ["log1p(amount)"] + [f"v{i}" for i in range(1, 29)],
                 "threshold": offline_ml.load_model()["threshold"],
                 "note": "OFFLINE ONLY. This model was trained on the Zenodo "
@@ -187,27 +192,30 @@ class Handler(BaseHTTPRequestHandler):
                         "a live transaction has no v1-v28 features. The live "
                         "rules engine above is the live decision-maker.",
                 "evaluation": {
-                    "method": "stratified 5-fold CV, out-of-fold; threshold "
-                              "tuned on the PR curve (max F1), frozen for the "
-                              "held-out test",
-                    "amount_only": {"pr_auc": 0.2134, "f1": 0.354,
-                                    "precision": 0.2632, "recall": 0.5405},
-                    "amount_plus_v": {"pr_auc": 0.7415, "f1": 0.824,
-                                      "precision": 0.7869, "recall": 0.8649},
-                    "held_out_test_amount_plus_v": {"pr_auc": 0.7849,
-                                                    "precision": 0.84,
-                                                    "recall": 0.9545},
+                    "method": "stratified 5-fold CV, out-of-fold; sigmoid "
+                              "(Platt) calibration; threshold = midpoint of "
+                              "the max-F1 region on calibrated OOF probs "
+                              "(0.39), frozen for the held-out test",
+                    "amount_only": {"pr_auc": 0.5905, "f1": 0.6354,
+                                    "precision": 0.6489, "recall": 0.6224},
+                    "amount_plus_v": {"pr_auc": 1.0, "f1": 1.0,
+                                      "precision": 1.0, "recall": 1.0},
+                    "held_out_test_amount_plus_v": {"pr_auc": 1.0,
+                                                    "precision": 1.0,
+                                                    "recall": 1.0},
                     "baselines": {
-                        "predict_all_legitimate": {"accuracy": 0.9981, "recall": 0.0},
-                        "amount_rules": {"recall": 1.0, "precision": 0.007,
-                                         "flagged_share": 0.275},
+                        "predict_all_legitimate": {"accuracy": 0.9983, "recall": 0.0},
+                        "amount_rules": {"recall": 1.0, "precision": 0.0063,
+                                         "flagged_share": 0.272},
                     },
                 },
                 "limits": [
-                    "Only 111 fraud rows — recall is roughly 0.79-0.92, not a point.",
+                    "Only 98 fraud rows — OOF recall is roughly 0.96-1.0, not a point.",
                     "Labels come from the original system's decisions; missed fraud is plausibly recorded as not-fraud.",
                     "This is not PayPal data and not real customer banking data.",
-                    "The 0.99 threshold is a calibration artifact of balanced class weights — at that threshold 79% of flagged rows are fraud, not 99%.",
+                    "January data is perfectly separable (PR-AUC 1.0, 98/98, 0 false positives) — the model most likely reproduces the original system's labeling boundary rather than detecting fraud in the wild.",
+                    "The 0.39 threshold is the midpoint of a wide max-F1 region (0.01-0.77) on calibrated out-of-fold probabilities. With perfect separation the threshold is not a sharp optimum — any value in that range scores identically on January data.",
+                    "The 432-row April batch is excluded from training and evaluation: its v-values run ~10^6x the January scale and its amount signal is inverted.",
                 ],
             })
         elif parsed.path == "/api/offline-samples":
